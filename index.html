@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiệm thay đồ</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff3f8;--card:#fff;--fg:#3a2440;--mut:#8a6f93;--ac:#e8508a;--bd:#f0d4e2;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1424;--card:#2a1d34;--fg:#f6e8fb;--mut:#b79fc4;--ac:#ff7fb0;--bd:#4a3558;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;padding:12px}
+h1{font-size:1.3rem;margin:0 0 10px;text-align:center}
+.app{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:860px;margin:0 auto}
+.stage{flex:1 1 260px;max-width:340px}
+.stage svg{width:100%;height:auto;border-radius:16px;border:2px solid var(--bd);display:block}
+.panel{flex:1 1 320px;background:var(--card);border:2px solid var(--bd);border-radius:16px;padding:12px}
+.tabs,.items,.sw,.act{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+button{font:inherit;cursor:pointer;border:2px solid var(--bd);background:var(--card);color:var(--fg);border-radius:10px;padding:6px 10px}
+button:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.sw button{width:30px;height:30px;padding:0;border-radius:50%}
+.sw button.on{outline:3px solid var(--ac);outline-offset:2px}
+.lb{font-size:.8rem;color:var(--mut);margin:4px 0}
+.theme{background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:6px}
+#res{margin-top:8px;font-size:.95rem;line-height:1.5;min-height:3em}
+</style>
+</head>
+<body>
+<h1>Tiệm thay đồ</h1>
+<div class="app">
+ <div class="stage"><svg id="doll" viewBox="0 0 200 400" role="img" aria-label="Nhân vật đang mặc đồ"></svg></div>
+ <div class="panel">
+  <div class="tabs" id="tabs"></div>
+  <div class="lb">Kiểu</div><div class="items" id="items"></div>
+  <div class="lb" id="cl">Màu</div><div class="sw" id="sw"></div>
+  <div class="act">
+   <button id="rnd">Ngẫu nhiên</button><button id="rst">Làm lại</button>
+  </div>
+  <div class="theme"><b id="th"></b>
+   <div class="act" style="margin:8px 0 0"><button id="score" class="on">Chấm điểm</button><button id="nt">Đổi chủ đề</button></div>
+   <div id="res"></div>
+  </div>
+ </div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const P=['#ff6b9d','#e84855','#ff9f43','#ffd93d','#6bcb77','#4d96ff','#9b5de5','#ffffff','#2b2d42','#8b5a2b'];
+const HC=['#2b1b12','#5a3a22','#d9a441','#e84855','#9b5de5','#4d96ff','#ff6b9d','#eeeeee'];
+const SK=['#ffe0c7','#f5c9a0','#d9a273','#a8744a','#6e4a30'];
+const BG=[['#ffd6e7','#e8d4ff'],['#cdeeff','#e6f7ff'],['#fff1c9','#ffd9a8'],['#d8f5d3','#bff0e0'],['#2b2d42','#4a4e69']];
+const CATS=[
+{k:'hair',n:'Tóc',it:['Tóc bob','Tóc dài','Đuôi ngựa','Hai bím'],col:HC},
+{k:'top',n:'Áo',it:['Áo thun','Hoodie','Croptop','Ba lỗ'],col:P},
+{k:'bottom',n:'Quần váy',it:['Quần dài','Váy ngắn','Váy dài','Quần short'],col:P},
+{k:'dress',n:'Váy liền',it:['Không mặc','Váy dạ tiệc','Đầm ngắn','Đầm hai dây'],col:P},
+{k:'shoes',n:'Giày',it:['Sneaker','Cao gót','Bốt'],col:P},
+{k:'acc',n:'Phụ kiện',it:['Không','Mũ','Kính','Nơ','Vương miện','Túi xách'],col:P},
+{k:'skin',n:'Màu da',it:null,col:SK},
+{k:'bg',n:'Nền',it:['Hồng','Xanh trời','Cam','Bạc hà','Đêm'],col:null}];
+const TG={
+hair:[['school','casual','sport'],['party','casual'],['sport','summer','school'],['casual','school','summer']],
+top:[['casual','summer','sport','school'],['casual','sport','school'],['summer','party'],['summer','casual']],
+bottom:[['casual','school','sport'],['casual','school','party','summer'],['party','school'],['summer','sport','casual']],
+dress:[[],['party'],['party','summer'],['summer','party']],
+shoes:[['casual','sport','school'],['party'],['casual','school']],
+acc:[[],['summer','casual','sport'],['casual','school','summer'],['school','party','casual'],['party'],['casual','school','party']]};
+const TH=[['casual','Dạo phố cuối tuần'],['party','Dự tiệc tối'],['summer','Đi biển mùa hè'],['school','Ngày đầu đi học'],['sport','Buổi chạy bộ']];
+const DEF=()=>({hair:{i:1,c:HC[1]},top:{i:0,c:P[0]},bottom:{i:0,c:P[5]},dress:{i:0,c:P[6]},shoes:{i:0,c:P[7]},acc:{i:0,c:P[3]},skin:{c:SK[1]},bg:{i:0}});
+let S=DEF(),tab=0,theme=TH[0];
+function hairB(i,f){return[
+`<path d="M62 80Q62 38 100 38Q138 38 138 80L138 118Q120 124 118 112L82 112Q80 124 62 118Z" fill="${f}"/>`,
+`<path d="M60 80Q60 36 100 36Q140 36 140 80L148 202Q100 214 52 202Z" fill="${f}"/>`,
+`<path d="M128 62Q180 66 168 146Q150 104 126 92Z" fill="${f}"/>`,
+`<ellipse cx="54" cy="116" rx="14" ry="40" fill="${f}"/><ellipse cx="146" cy="116" rx="14" ry="40" fill="${f}"/>`][i]}
+function hairF(i,f){const fr=`<path d="M64 80Q64 40 100 40Q136 40 136 80Q120 58 100 62Q80 58 64 80Z" fill="${f}"/>`;return i===3?fr+'<circle cx="64" cy="76" r="5" fill="#fff8"/><circle cx="136" cy="76" r="5" fill="#fff8"/>':fr}
+function topF(i,f){return[
+`<path d="M72 128L52 160L66 172L74 158L74 214L126 214L126 158L134 172L148 160L128 128Q100 140 72 128Z" fill="${f}"/>`,
+`<path d="M72 128L46 192L62 200L76 160L76 218L124 218L124 160L138 200L154 192L128 128Q100 142 72 128Z" fill="${f}"/><path d="M82 126Q100 152 118 126" fill="none" stroke="#0004" stroke-width="3"/><rect x="88" y="190" width="24" height="14" rx="4" fill="#0002"/>`,
+`<path d="M74 128L60 150L72 158L76 150L76 172L124 172L124 150L128 158L140 150L126 128Q100 138 74 128Z" fill="${f}"/>`,
+`<path d="M80 128L80 214L120 214L120 128L112 128Q100 146 88 128Z" fill="${f}"/>`][i]}
+function bot(i,f){return[
+`<path d="M76 212L124 212L128 350L104 350L100 240L96 350L72 350Z" fill="${f}"/>`,
+`<path d="M74 210L126 210L142 262L58 262Z" fill="${f}"/>`,
+`<path d="M74 210L126 210L150 340L50 340Z" fill="${f}"/>`,
+`<path d="M76 212L124 212L128 275L104 275L100 240L96 275L72 275Z" fill="${f}"/>`][i]}
+function dre(i,f){return[
+'',
+`<path d="M72 128Q100 142 128 128L124 180L158 340L42 340L76 180Z" fill="${f}"/><path d="M76 180L124 180" stroke="#fff8" stroke-width="4"/>`,
+`<path d="M72 128Q100 142 128 128L126 190L146 272L54 272L74 190Z" fill="${f}"/>`,
+`<path d="M82 128L82 150L74 190L50 330L150 330L126 190L118 150L118 128L110 128Q100 150 90 128Z" fill="${f}"/>`][i]}
+function shoe(i,f){return[
+`<ellipse cx="86" cy="358" rx="17" ry="9" fill="${f}"/><ellipse cx="114" cy="358" rx="17" ry="9" fill="${f}"/>`,
+`<ellipse cx="88" cy="354" rx="12" ry="6" fill="${f}"/><ellipse cx="112" cy="354" rx="12" ry="6" fill="${f}"/><rect x="76" y="354" width="4" height="12" fill="${f}"/><rect x="120" y="354" width="4" height="12" fill="${f}"/>`,
+`<rect x="74" y="326" width="26" height="38" rx="7" fill="${f}"/><rect x="100" y="326" width="26" height="38" rx="7" fill="${f}"/>`][i]}
+function acc(i,f){return[
+'',
+`<path d="M58 62Q100 14 142 62Z" fill="${f}"/><rect x="50" y="60" width="100" height="9" rx="4" fill="${f}"/>`,
+`<g fill="#fff6" stroke="${f}" stroke-width="3"><circle cx="86" cy="84" r="11"/><circle cx="114" cy="84" r="11"/></g><path d="M97 84h6" stroke="${f}" stroke-width="3"/>`,
+`<path d="M128 54L152 40L152 68Z M128 54L104 40L104 68Z" fill="${f}"/><circle cx="128" cy="54" r="6" fill="${f}"/>`,
+`<path d="M70 54L76 30L90 46L100 26L110 46L124 30L130 54Z" fill="${f}"/>`,
+`<rect x="146" y="200" width="30" height="26" rx="6" fill="${f}"/><path d="M152 200Q161 182 170 200" fill="none" stroke="${f}" stroke-width="4"/>`][i]}
+function doll(){
+ const sk=S.skin.c,g=(a,b,c)=>b(S[a].i,S[a].c);
+ let o=`<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BG[S.bg.i][0]}"/><stop offset="1" stop-color="${BG[S.bg.i][1]}"/></linearGradient></defs><rect width="200" height="400" fill="url(#g)"/><ellipse cx="100" cy="368" rx="52" ry="8" fill="#0003"/><g stroke="rgba(0,0,0,.25)" stroke-width="1.5" stroke-linejoin="round">`;
+ o+=hairB(S.hair.i,S.hair.c);
+ o+=`<rect x="80" y="205" width="16" height="148" rx="6" fill="${sk}"/><rect x="104" y="205" width="16" height="148" rx="6" fill="${sk}"/>`;
+ o+=`<path d="M72 130L56 208L68 212L82 142Z" fill="${sk}"/><path d="M128 130L144 208L132 212L118 142Z" fill="${sk}"/><rect x="92" y="108" width="16" height="24" fill="${sk}"/>`;
+ o+=S.dress.i>0?dre(S.dress.i,S.dress.c):bot(S.bottom.i,S.bottom.c)+topF(S.top.i,S.top.c);
+ o+=shoe(S.shoes.i,S.shoes.c);
+ o+=`<ellipse cx="100" cy="80" rx="35" ry="38" fill="${sk}"/>`;
+ o+=`<ellipse cx="87" cy="86" rx="4.5" ry="6" fill="#2b1b12" stroke="none"/><ellipse cx="113" cy="86" rx="4.5" ry="6" fill="#2b1b12" stroke="none"/><circle cx="88.5" cy="84" r="1.6" fill="#fff" stroke="none"/><circle cx="114.5" cy="84" r="1.6" fill="#fff" stroke="none"/><circle cx="78" cy="98" r="6" fill="#ff6b9d55" stroke="none"/><circle cx="122" cy="98" r="6" fill="#ff6b9d55" stroke="none"/><path d="M93 102Q100 109 107 102" fill="none" stroke="#a33" stroke-width="2.5" stroke-linecap="round"/>`;
+ o+=hairF(S.hair.i,S.hair.c)+acc(S.acc.i,S.acc.c)+'</g>';
+ $('#doll').innerHTML=o;
+}
+function ui(){
+ $('#tabs').innerHTML=CATS.map((c,i)=>`<button class="${i===tab?'on':''}" data-t="${i}">${c.n}</button>`).join('');
+ const c=CATS[tab];
+ $('#items').innerHTML=c.it?c.it.map((n,i)=>`<button class="${S[c.k].i===i?'on':''}" data-i="${i}">${n}</button>`).join(''):'<span class="lb">Chọn màu da bên dưới</span>';
+ const show=c.col&&!(c.k==='dress'&&S.dress.i===0)&&!(c.k==='acc'&&S.acc.i===0);
+ $('#cl').style.display=$('#sw').style.display=show?'':'none';
+ $('#sw').innerHTML=show?c.col.map(h=>`<button style="background:${h}" aria-label="${h}" class="${S[c.k].c===h?'on':''}" data-c="${h}"></button>`).join(''):'';
+ doll();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const c=CATS[tab];
+ if(b.dataset.t!==undefined){tab=+b.dataset.t;ui()}
+ else if(b.dataset.i!==undefined){S[c.k].i=+b.dataset.i;ui()}
+ else if(b.dataset.c){S[c.k].c=b.dataset.c;ui()}
+});
+$('#rst').onclick=()=>{S=DEF();$('#res').textContent='';ui()};
+$('#rnd').onclick=()=>{const r=a=>a[Math.floor(Math.random()*a.length)];
+ for(const c of CATS){if(c.k==='bg'){S.bg.i=Math.floor(Math.random()*5);continue}
+  if(c.it)S[c.k].i=Math.floor(Math.random()*c.it.length);if(c.col)S[c.k].c=r(c.col)}
+ if(Math.random()<.6)S.dress.i=0;$('#res').textContent='';ui()};
+function setTheme(){$('#th').textContent='Chủ đề: '+theme[1]}
+$('#nt').onclick=()=>{let t;do{t=TH[Math.floor(Math.random()*TH.length)]}while(t===theme);theme=t;setTheme();$('#res').textContent=''};
+$('#score').onclick=()=>{
+ const ks=S.dress.i>0?['hair','dress','shoes','acc']:['hair','top','bottom','shoes','acc'];
+ const w=80/ks.length;let sc=0,hit=[];
+ for(const k of ks)if(TG[k][S[k].i].includes(theme[0])){sc+=w;hit.push(CATS.find(c=>c.k===k).it[S[k].i])}
+ const cl=new Set((S.dress.i>0?['dress','shoes']:['top','bottom','shoes']).map(k=>S[k].c));
+ sc+=cl.size<=2?20:cl.size===3?14:6;sc=Math.round(sc);
+ const st=Math.max(1,Math.round(sc/20));
+ const tip=sc>=85?'Quá đẹp, nhìn là muốn chụp ảnh liền!':sc>=60?'Khá ổn rồi, đổi thêm 1 món cho đúng chủ đề là đỉnh.':'Chưa hợp chủ đề lắm, thử đổi áo, giày hoặc phụ kiện xem.';
+ $('#res').innerHTML=`<b>${sc}/100</b> ${'★'.repeat(st)}${'☆'.repeat(5-st)}<br>${tip}<br><span class="lb">${hit.length?'Hợp chủ đề: '+hit.join(', '):'Chưa món nào hợp chủ đề.'} Phối ít màu thì được thêm điểm.</span>`};
+setTheme();ui();
+</script>
+</body>
+</html>
